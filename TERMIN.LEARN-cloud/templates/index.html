@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>TERMIN.LEARN — изучение терминов</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/style.css?v={{ app_version }}">
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">TL</div>
+        <div class="brand-copy">
+          <div class="brand-title">TERMIN.LEARN</div>
+          <div class="brand-subtitle">Изучение терминов по вашим файлам</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span id="variantBadge" class="variant-badge" hidden></span>
+        <button id="helpBtn" class="help-button" type="button" title="Справка" aria-label="Открыть справку">?</button>
+        <button id="settingsBtn" class="btn btn-quiet" type="button">Настройки</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <div id="notice" class="notice" role="status" hidden>
+        <span id="noticeText"></span>
+        <button id="noticeClose" class="notice-close" type="button" aria-label="Закрыть">×</button>
+      </div>
+
+      <section id="homeView" class="view">
+        <div class="page-heading">
+          <div>
+            <h1>Мои темы</h1>
+            <p id="homeSubtitle" class="page-subtitle">Загрузите документ или таблицу и начните проверку знаний.</p>
+          </div>
+          <button id="uploadBtn" class="btn btn-primary" type="button">
+            <span class="plus" aria-hidden="true">+</span> Загрузить тему
+          </button>
+        </div>
+
+        <div id="topicsList" class="topics-list"></div>
+
+        <div id="emptyState" class="empty-state" hidden>
+          <div class="empty-icon" aria-hidden="true">FILE</div>
+          <h2>Пока нет ни одной темы</h2>
+          <p>Загрузите Word-документ или таблицу. В Word каждый термин пишется с новой строки, а в таблице первый столбец — термин, второй — определение.</p>
+          <button id="emptyUploadBtn" class="btn btn-primary" type="button">Загрузить первый файл</button>
+        </div>
+      </section>
+
+      <section id="termsView" class="view" hidden>
+        <div class="terms-toolbar">
+          <button id="termsBackBtn" class="btn btn-quiet" type="button">← Назад</button>
+          <div class="terms-heading">
+            <span class="eyebrow">Просмотр темы</span>
+            <h1 id="termsTopicName" class="terms-topic"></h1>
+            <p id="termsSummary" class="page-subtitle"></p>
+          </div>
+        </div>
+        <div class="terms-panel">
+          <div class="terms-search-row">
+            <label class="search-box" for="termsSearch">
+              <span class="search-icon" aria-hidden="true">⌕</span>
+              <input id="termsSearch" class="search-input" type="search"
+                     placeholder="Поиск по термину или определению…" autocomplete="off">
+            </label>
+            <span id="termsFound" class="terms-found"></span>
+          </div>
+          <div class="terms-table-wrap">
+            <table class="terms-table">
+              <thead>
+                <tr>
+                  <th class="term-column">Термин</th>
+                  <th>Определение</th>
+                </tr>
+              </thead>
+              <tbody id="termsTableBody"></tbody>
+            </table>
+            <div id="termsEmpty" class="terms-empty" hidden>Ничего не найдено. Попробуйте изменить запрос.</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="sessionView" class="view" hidden>
+        <div class="session-toolbar">
+          <div class="session-heading">
+            <span id="sessionModeBadge" class="mode-badge"></span>
+            <h1 id="sessionTopicName" class="session-topic"></h1>
+          </div>
+          <div class="session-tools">
+            <span id="sessionProgress" class="session-progress"></span>
+            <button id="stopBtn" class="btn btn-danger-quiet" type="button">Хватит</button>
+          </div>
+        </div>
+
+        <div class="quiz-card">
+          <div class="question-head">
+            <span class="eyebrow">Определение термина</span>
+            <div class="question-badges">
+              <span id="skipBadge" class="repeat-badge skip-badge" hidden>возвращён после пропуска</span>
+              <span id="repeatBadge" class="repeat-badge" hidden>трудный термин</span>
+            </div>
+          </div>
+          <h2 id="questionTerm" class="question-term"></h2>
+
+          <div id="answerArea" class="answer-area">
+            <label for="answerInput" class="field-label">Ваш ответ</label>
+            <textarea id="answerInput" class="textarea" rows="5" maxlength="5000"
+                      placeholder="Сформулируйте смысл своими словами…"></textarea>
+            <div class="answer-actions">
+              <span id="answerHint" class="hint">Оценивается смысл, а не дословная формулировка. Ctrl+Enter — отправить.</span>
+              <button id="submitAnswerBtn" class="btn btn-primary" type="button">Отправить</button>
+            </div>
+            <div class="skip-row">
+              <button id="skipBtn" class="btn btn-skip" type="button">Пропустить</button>
+              <span class="hint">Пропуск не войдёт в итоговый процент. При первом пропуске термин вернётся в конец очереди.</span>
+            </div>
+            <div id="checking" class="checking" hidden>
+              <span class="checking-dot" aria-hidden="true"></span>
+              <span id="checkingText">Проверяем ответ — это может занять до минуты…</span>
+            </div>
+          </div>
+
+          <div id="resultArea" class="result-area" hidden>
+            <div class="result-head">
+              <div class="score-block">
+                <span id="termScore" class="score-value">0%</span>
+                <span class="score-caption">точность ответа</span>
+              </div>
+              <div class="result-summary">
+                <h3>Ответ проверен</h3>
+                <p id="resultNote"></p>
+              </div>
+            </div>
+
+            <div class="text-block">
+              <div class="block-title">Эталонное определение</div>
+              <div id="referenceText" class="text-highlight"></div>
+              <div class="legend">
+                <span><i class="swatch swatch-green"></i>смысл передан</span>
+                <span><i class="swatch swatch-red"></i>смысл пропущен</span>
+              </div>
+            </div>
+
+            <div class="text-block">
+              <div class="block-title">Ваш ответ</div>
+              <div id="userAnswerText" class="text-highlight"></div>
+              <div class="legend">
+                <span><i class="swatch swatch-red"></i>лишнее или противоречит смыслу</span>
+              </div>
+            </div>
+
+            <div id="highlightNote" class="highlight-note" hidden></div>
+
+            <div class="result-actions">
+              <button id="nextBtn" class="btn btn-primary" type="button">Следующий термин</button>
+            </div>
+          </div>
+
+          <div id="answerError" class="answer-error" hidden>
+            <div>
+              <strong>Не удалось проверить ответ</strong>
+              <p id="answerErrorText"></p>
+            </div>
+            <button id="retryBtn" class="btn btn-secondary" type="button">Повторить</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="summaryView" class="view" hidden>
+        <div class="summary-card">
+          <span class="eyebrow">Сеанс завершён</span>
+          <h1 id="summaryTopic" class="summary-topic"></h1>
+          <div id="summaryScore" class="summary-score">—</div>
+          <p class="summary-score-label">итоговая точность за сеанс</p>
+          <p id="summaryText" class="summary-text"></p>
+          <div class="summary-stats">
+            <div class="summary-stat">
+              <span id="summaryAnswered" class="summary-stat-value">0</span>
+              <span id="summaryAnsweredLabel" class="summary-stat-label">ответов</span>
+            </div>
+            <div class="summary-stat">
+              <span id="summarySkipped" class="summary-stat-value">0</span>
+              <span class="summary-stat-label">пропущено</span>
+            </div>
+            <div class="summary-stat">
+              <span id="summaryThreshold" class="summary-stat-value">70%</span>
+              <span class="summary-stat-label">порог «Трудных»</span>
+            </div>
+          </div>
+          <div class="summary-actions">
+            <button id="summaryHomeBtn" class="btn btn-primary" type="button">К темам</button>
+            <button id="summaryRepeatBtn" class="btn btn-secondary" type="button">Пройти ещё раз</button>
+          </div>
+        </div>
+
+        <div id="batchDetails" class="batch-details" hidden>
+          <div class="batch-details-head">
+            <div>
+              <h2>Сравнение ответов</h2>
+              <p id="batchDetailsMeta" class="page-subtitle"></p>
+            </div>
+            <div class="legend batch-legend">
+              <span><i class="swatch swatch-green"></i>смысл передан</span>
+              <span><i class="swatch swatch-red"></i>пропущено или лишнее</span>
+            </div>
+          </div>
+          <p id="batchDuplicateNote" class="batch-note" hidden>В режиме «Трудные» один термин может встречаться несколько раз — показаны все ответы.</p>
+          <div class="batch-table-wrap">
+            <table class="batch-table">
+              <thead>
+                <tr>
+                  <th class="batch-term-column">Термин</th>
+                  <th>Ваш ответ</th>
+                  <th>Эталонное определение</th>
+                  <th class="batch-score-column">Точность</th>
+                </tr>
+              </thead>
+              <tbody id="batchTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>TERMIN.LEARN</span>
+      <span>Темы и результаты хранятся в локальной базе SQLite.</span>
+    </footer>
+  </div>
+
+  <!-- Загрузка темы -->
+  <div id="uploadModal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="uploadModal"></div>
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="uploadTitle">
+      <div class="modal-head">
+        <h2 id="uploadTitle">Загрузить тему</h2>
+        <button class="icon-btn" type="button" data-close="uploadModal" aria-label="Закрыть">×</button>
+      </div>
+      <form id="uploadForm" novalidate>
+        <div class="field">
+          <span class="field-label">Файл с терминами</span>
+          <label class="file-picker" for="docxFile">
+            <input id="docxFile" type="file" accept=".docx,.xlsx,.csv" hidden>
+            <span id="fileMark" class="file-mark" aria-hidden="true">FILE</span>
+            <span class="file-info">
+              <strong id="fileName">Выберите файл .docx, .xlsx или .csv</strong>
+              <small>Максимальный размер — 25 МБ</small>
+            </span>
+          </label>
+        </div>
+        <div class="field">
+          <label for="topicName" class="field-label">Название темы <span class="optional">необязательно</span></label>
+          <input id="topicName" class="input" type="text" maxlength="120"
+                 placeholder="Если оставить пустым — возьмём имя файла">
+        </div>
+        <p class="hint"><strong>Поддерживаются .docx, .xlsx, .csv.</strong> В Word каждый термин — с новой строки в формате «Термин — определение». В таблице первый столбец — термин, второй — определение; строку-заголовок можно оставить.</p>
+        <div id="uploadError" class="form-error" hidden></div>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" type="button" data-close="uploadModal">Отмена</button>
+          <button id="uploadSubmit" class="btn btn-primary" type="submit" disabled>Загрузить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Выбор режима -->
+  <div id="modeModal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="modeModal"></div>
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modeTitle">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">Новый сеанс</span>
+          <h2 id="modeTitle">Выберите режим</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close="modeModal" aria-label="Закрыть">×</button>
+      </div>
+      <p id="modeTopicName" class="mode-topic"></p>
+      <div class="mode-list">
+        <button class="mode-option" type="button" data-mode="ordered">
+          <span class="mode-option-title">По порядку</span>
+          <span class="mode-option-desc">Термины идут в том же порядке, что и в файле.</span>
+        </button>
+        <button class="mode-option" type="button" data-mode="shuffled">
+          <span class="mode-option-title">Вперемешку</span>
+          <span class="mode-option-desc">Случайный порядок терминов.</span>
+        </button>
+        <button id="difficultModeBtn" class="mode-option" type="button" data-mode="difficult" hidden>
+          <span class="mode-option-title">Трудные</span>
+          <span id="difficultModeDesc" class="mode-option-desc"></span>
+        </button>
+      </div>
+      <div id="modeError" class="form-error" hidden></div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" type="button" data-close="modeModal">Отмена</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Выбор способа проверки -->
+  <div id="checkModeModal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="checkModeModal"></div>
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="checkModeTitle">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">Новый сеанс</span>
+          <h2 id="checkModeTitle">Как проверять ответы?</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close="checkModeModal" aria-label="Закрыть">×</button>
+      </div>
+      <p id="checkModeSummary" class="mode-topic"></p>
+      <div class="mode-list">
+        <button class="mode-option" type="button" data-check-mode="per_term">
+          <span class="mode-option-title">Проверять каждый термин</span>
+          <span class="mode-option-desc">После каждого ответа — сверка с эталоном, подсветка и процент. Затем «Следующий термин».</span>
+        </button>
+        <button class="mode-option" type="button" data-check-mode="batch">
+          <span class="mode-option-title">Проверить всё в конце</span>
+          <span class="mode-option-desc">Отвечайте подряд без промежуточных результатов. В конце — общий процент и таблица сравнения по всем ответам.</span>
+        </button>
+      </div>
+      <div id="checkModeError" class="form-error" hidden></div>
+      <div class="modal-actions">
+        <button id="checkModeBackBtn" class="btn btn-secondary" type="button">Назад</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Настройки и справка -->
+  <div id="settingsModal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="settingsModal"></div>
+    <div class="modal-panel modal-panel-wide" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="modal-head">
+        <h2 id="settingsTitle">Настройки</h2>
+        <button class="icon-btn" type="button" data-close="settingsModal" aria-label="Закрыть">×</button>
+      </div>
+
+      <div class="modal-tabs" role="tablist" aria-label="Разделы настроек">
+        <button id="settingsTabBtn" class="modal-tab is-active" type="button" role="tab"
+                aria-selected="true" aria-controls="settingsPane">Настройки</button>
+        <button id="helpTabBtn" class="modal-tab" type="button" role="tab"
+                aria-selected="false" aria-controls="settingsHelpPane">Справка</button>
+      </div>
+
+      <div id="settingsPane" role="tabpanel">
+        <form id="settingsForm" novalidate>
+          <div class="field">
+            <label for="thresholdInput" class="field-label">Порог точности для режима «Трудные»</label>
+            <div class="input-with-suffix">
+              <input id="thresholdInput" class="input" type="number" min="1" max="100" step="1" required>
+              <span>%</span>
+            </div>
+            <p class="hint">В режим «Трудные» попадают термины, у которых точность последнего ответа ниже порога, а также все пропущенные термины. По умолчанию — 70%.</p>
+          </div>
+
+          <div id="localSettings" class="settings-section" hidden>
+            <div class="section-head">
+              <div>
+                <h3>Локальная LLM</h3>
+                <p class="section-subtitle">Ollama через OpenAI-совместимый endpoint</p>
+              </div>
+              <button id="refreshLocalBtn" class="btn btn-small btn-secondary" type="button">Проверить снова</button>
+            </div>
+            <div id="localStatus" class="status-list"></div>
+            <p id="localMessage" class="status-message"></p>
+            <details class="details">
+              <summary>Как подготовить Ollama</summary>
+              <p>Запустите <code>setup_local.bat</code> в папке приложения. Скрипт проверит Ollama и загрузит модель <code>qwen2.5:7b</code> (~4,7 ГБ). При первом запуске потребуется интернет.</p>
+            </details>
+          </div>
+
+          <div id="cloudSettings" class="settings-section" hidden>
+            <div class="section-head">
+              <div>
+                <h3>DeepSeek API</h3>
+                <p class="section-subtitle">Облачная проверка смысла ответа</p>
+              </div>
+            </div>
+            <div id="cloudStatus" class="status-list"></div>
+            <div class="field">
+              <label for="apiKeyInput" class="field-label">API Key</label>
+              <input id="apiKeyInput" class="input" type="password" autocomplete="off"
+                     placeholder="sk-… (оставьте пустым, чтобы не менять)">
+              <p class="hint">Ключ сохраняется только в локальной базе SQLite и отправляется только на api.deepseek.com.</p>
+            </div>
+            <button id="clearKeyBtn" class="btn btn-small btn-danger-quiet" type="button" hidden>Удалить сохранённый ключ</button>
+            <details class="details">
+              <summary>Как получить API Key DeepSeek</summary>
+              <p>Зарегистрируйтесь на <code>platform.deepseek.com</code>, создайте ключ в разделе API Keys и пополните баланс. Затем вставьте ключ сюда и сохраните настройки.</p>
+            </details>
+          </div>
+
+          <div id="settingsMessage" class="form-success" hidden></div>
+          <div id="settingsError" class="form-error" hidden></div>
+          <div class="modal-actions">
+            <button class="btn btn-secondary" type="button" data-close="settingsModal">Закрыть</button>
+            <button id="saveSettingsBtn" class="btn btn-primary" type="submit">Сохранить</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="settingsHelpPane" class="settings-help-pane" role="tabpanel" hidden>
+        <div class="help-scroll">
+          {% include "help_content.html" %}
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" type="button" data-close="settingsModal">Закрыть</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Отдельная справка -->
+  <div id="helpModal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="helpModal"></div>
+    <div class="modal-panel modal-panel-wide" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <div class="modal-head">
+        <h2 id="helpTitle">Справка</h2>
+        <button class="icon-btn" type="button" data-close="helpModal" aria-label="Закрыть">×</button>
+      </div>
+      <div class="help-scroll">
+        {% include "help_content.html" %}
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" type="button" data-close="helpModal">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js?v={{ app_version }}"></script>
+</body>
+</html>
